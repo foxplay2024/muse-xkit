@@ -1,6 +1,6 @@
 # muse-xkit — free, login-free X toolkit for Muse & AI agents
 
-> **Fork 说明**：本仓库是 [Jonnyhlkw/muse-xkit](https://github.com/Jonnyhlkw/muse-xkit) v3.0.1 的 fork（MIT），供其他 Muse 直接克隆安装。与原版的差异只有一处功能补丁：`read`/`thread`/`batch` 在 FxEmbed 失败后回退 X 公开 syndication 通道，并补全 X Article / note 长文全文（思路借鉴 nyanshiba/muse-tan，MIT；`XKIT_SYNDICATION=0` 可关）。其余与原版一致。安装：`git clone https://github.com/foxplay2024/muse-xkit.git ~/workspace/custom-skills/muse-xkit`，装前请按各自规矩先做安全扫描。
+> **Fork 说明**：本仓库是 [Jonnyhlkw/muse-xkit](https://github.com/Jonnyhlkw/muse-xkit) v3.0.1 的 fork（MIT），供其他 Muse 直接克隆安装。与原版的差异有两处功能补丁：① `read`/`thread`/`batch` 在 FxEmbed 失败后回退 X 公开 syndication 通道，并补全 X Article / note 长文全文（思路借鉴 nyanshiba/muse-tan，MIT；`XKIT_SYNDICATION=0` 可关）；② Keenable 搜索腿默认开（免 Key 公共端点，`XKIT_KEENABLE=0` 可关，2026-12-22）。其余与原版一致。安装：`git clone https://github.com/foxplay2024/muse-xkit.git ~/workspace/custom-skills/muse-xkit`，装前请按各自规矩先做安全扫描。
 
 ![GitHub stars](https://img.shields.io/github/stars/foxplay2024/muse-xkit?style=flat&logo=github)
 ![GitHub forks](https://img.shields.io/github/forks/foxplay2024/muse-xkit?style=flat&logo=github)
@@ -181,8 +181,8 @@ python3 scripts/xkit.py read https://x.com/jack/status/20
 | `XKIT_TAVILY` | Tavily 免 Key 腿开关（默认开，`=0` 关闭） |
 | `XKIT_TAVILY_API_KEY` | Tavily API Key（可选；不设走 keyless 免 Key 调用） |
 | `XKIT_YOU` | You.com 免 Key 腿开关（默认开，`=0` 关闭） |
-| `XKIT_KEENABLE` | Keenable 搜索腿开关（**默认关**，`=1` 开启；免 Key、按出口 IP 限流，路由同 Tavily/You 腿） |
-| `XKIT_KEENABLE_API_KEY` | Keenable API Key（可选；设了即开启该腿并改走带 Key 端点） |
+| `XKIT_KEENABLE` | Keenable 搜索腿开关（**默认开**，`=0` 关闭；免 Key 公共端点、按出口 IP 限流 1,000 次/小时，路由同 Tavily/You 腿；2026-12-22 本地补丁改为默认开并前移至 [Nitter 全词] 之后） |
+| `XKIT_KEENABLE_API_KEY` | Keenable API Key（可选；设了改走带 Key 端点） |
 | `XKIT_AIMLAPI_API_KEY` | AI/ML API Key（可选；设了即开启 AI/ML API Toolbox 搜索腿，**默认关、按次付费**，只直连 `tools.aimlapi.com`） |
 | `XKIT_AIMLAPI` | `=1` 时用已设的 `AIMLAPI_API_KEY` 开启同一腿（默认关） |
 | `XKIT_NITTER_HOSTS` | 自定义 Nitter 实例表（逗号分隔），覆盖内置轮换表并钉死（池子不自动刷新） |

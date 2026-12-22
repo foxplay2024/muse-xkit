@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Offline tests: the optional Keenable search leg.
+"""Offline tests: the Keenable search leg.
 
-The leg is opt-in: it never runs (and never touches the network) unless
-XKIT_KEENABLE=1 or XKIT_KEENABLE_API_KEY is set. These tests pin the
-off-by-default behaviour, the keyless/keyed request shape, the x.com
-post parsing and the 429 path.
+The leg is on by default (2026-12-22 local patch): keyless public
+endpoint unless XKIT_KEENABLE_API_KEY is set, XKIT_KEENABLE=0 turns
+it off. These tests pin the default-on / opt-out behaviour, the
+keyless/keyed request shape, the x.com post parsing and the 429 path.
 Run:  python3 -m unittest discover -s tests -v
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ def load_xkit():
 
 x = load_xkit()
 DEAD = "127.0.0.1:9"  # discard port: nothing answers, so legs go direct
-CLEAN_ENV = {"XKIT_DDG_TOR": DEAD, "XKIT_KEENABLE": "", "XKIT_KEENABLE_API_KEY": ""}
+CLEAN_ENV = {"XKIT_DDG_TOR": DEAD, "XKIT_KEENABLE": "0", "XKIT_KEENABLE_API_KEY": ""}
 
 RESULTS = {"results": [
     {"title": "a post", "url": "https://x.com/alice/status/111",
@@ -63,7 +63,9 @@ class KeenableLegTest(unittest.TestCase):
             return SimpleNamespace(returncode=0, stdout=raw + f"\n{code}".encode(), stderr=b"")
         return run
 
-    def test_off_by_default_makes_no_request(self):
+    def test_on_by_default_and_opt_out_makes_no_request(self):
+        with mock.patch.dict(os.environ, {**CLEAN_ENV, "XKIT_KEENABLE": ""}):
+            self.assertTrue(x._keenable_enabled())
         with mock.patch.dict(os.environ, CLEAN_ENV), \
                 mock.patch.object(subprocess, "run", self.fake_run()):
             self.assertEqual(x.search_keenable("bitcoin", 5), ([], "off"))
@@ -92,7 +94,7 @@ class KeenableLegTest(unittest.TestCase):
         self.assertNotIn(b"X-API-Key", stdin)
 
     def test_keyed_request_keeps_key_out_of_argv(self):
-        env = {**CLEAN_ENV, "XKIT_KEENABLE_API_KEY": "kn-secret-777"}
+        env = {**CLEAN_ENV, "XKIT_KEENABLE": "", "XKIT_KEENABLE_API_KEY": "kn-secret-777"}
         with mock.patch.dict(os.environ, env), \
                 mock.patch.object(subprocess, "run", self.fake_run()), \
                 redirect_stderr(io.StringIO()):
