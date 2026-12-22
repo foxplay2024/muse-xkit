@@ -61,7 +61,7 @@ class SyndicationTest(unittest.TestCase):
         self.assertIn("<untrusted_post>", line)
 
     def test_read_falls_back_to_syndication(self):
-        def fake_json(url, timeout=30):
+        def fake_json(url, timeout=30, **kw):
             if "syndication" in url:
                 return PAYLOAD
             raise OSError("fxembed down")
@@ -72,7 +72,7 @@ class SyndicationTest(unittest.TestCase):
         self.assertTrue(any("fxembed" in e for e in errs))
 
     def test_fxembed_success_skips_syndication(self):
-        def fake_json(url, timeout=30):
+        def fake_json(url, timeout=30, **kw):
             self.assertNotIn("syndication", url)
             return {"status": {"id": "1", "text": "ok",
                                "author": {"screen_name": "a"}}}

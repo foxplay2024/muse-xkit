@@ -1,6 +1,6 @@
 # muse-xkit — free, login-free X toolkit for Muse & AI agents
 
-> **Fork 说明**：本仓库是 [Jonnyhlkw/muse-xkit](https://github.com/Jonnyhlkw/muse-xkit) v3.0.1 的 fork（MIT），供其他 Muse 直接克隆安装。与原版的差异有两处功能补丁：① `read`/`thread`/`batch` 在 FxEmbed 失败后回退 X 公开 syndication 通道，并补全 X Article / note 长文全文（思路借鉴 nyanshiba/muse-tan，MIT；`XKIT_SYNDICATION=0` 可关）；② Keenable 搜索腿默认开（免 Key 公共端点，`XKIT_KEENABLE=0` 可关，2026-12-22）。其余与原版一致。安装：`git clone https://github.com/foxplay2024/muse-xkit.git ~/workspace/custom-skills/muse-xkit`，装前请按各自规矩先做安全扫描。
+> **Fork 说明**：本仓库是 [Jonnyhlkw/muse-xkit](https://github.com/Jonnyhlkw/muse-xkit) v3.0.1 的 fork（MIT），供其他 Muse 直接克隆安装。与原版的差异有三处功能补丁：① `read`/`thread`/`batch` 在 FxEmbed 失败后回退 X 公开 syndication 通道，并补全 X Article / note 长文全文（思路借鉴 nyanshiba/muse-tan，MIT；`XKIT_SYNDICATION=0` 可关）；② Keenable 搜索腿默认开（免 Key 公共端点，`XKIT_KEENABLE=0` 可关，2026-12-22）；③ read 回退链在 syndication 后加 vxTwitter（只发帖子 id）与 X oEmbed（只发帖子 URL）两腿（2026-12-22，`XKIT_VXTWITTER=0`/`XKIT_OEMBED=0` 可关，正文可能截断并标注）。其余与原版一致。安装：`git clone https://github.com/foxplay2024/muse-xkit.git ~/workspace/custom-skills/muse-xkit`，装前请按各自规矩先做安全扫描。
 
 ![GitHub stars](https://img.shields.io/github/stars/foxplay2024/muse-xkit?style=flat&logo=github)
 ![GitHub forks](https://img.shields.io/github/forks/foxplay2024/muse-xkit?style=flat&logo=github)
@@ -40,7 +40,7 @@ python3 scripts/xkit.py search-users "<关键词>" [--count 10]     # 搜账号
 
 | 能力 | 通道链（按顺序试，失败落下一条） |
 |---|---|
-| read 读帖 | FxEmbed v2 status → FxEmbed v1 → 可选 syndication 助手 → 浏览器兜底 |
+| read 读帖 | FxEmbed v2 status → FxEmbed v1 → syndication CDN（本地补丁，机房出口常 403）→ vxTwitter（本地补丁 2026-12-22，只发帖子 id，长文正文可能截断并标注）→ X oEmbed（只发帖子 URL，正文常截断、无互动数据并标注）→ 可选 syndication 助手 → 浏览器兜底 |
 | comments 读评论 | FxEmbed /2/conversation（cursor 分页）→ 浏览器兜底 |
 | scrape 扒时间线 | FxEmbed statuses（with_replies=1，分页；响应截断时 salvage 已收到的完整条目+缩小页补拉恢复翻页且不信任 salvage 页的 cursor，瞬时 404/空页退避重试）+ profile media 时间线合并补回模块排序漏掉的本人媒体帖、按时间倒序输出（note 标注覆盖可能有洞，`XKIT_SCRAPE_MEDIA_MERGE=0` 关合并）→ 可选 RSSHub → 报错说清 |
 | search 搜索 | 七腿并行合并（v2.4，中文专项见下）：Nitter 公开实例（真 X 搜索）∥ 本地 SearXNG site:x.com ∥ DuckDuckGo html 直连 site:x.com（经 Tor）∥ Startpage 直连 site:x.com（经 Tor，Anubis PoW 本地解）∥ Tavily 免 Key 搜索 API（keyless 头）∥ You.com 免 Key MCP 搜索（/mcp/free）∥ Exa 托管 MCP 语义索引腿；按优先级桶 [Nitter 全词命中] > [SearXNG] > [DDG] > [Startpage] > [Tavily] > [You] > [Exa] > [Nitter 部分命中] 合并去重，上限 3*count+10 → FxEmbed search → 可选 Grok x_search → 可选 Weir → 网页搜索兜底。Nitter 腿带池子自刷新+健康探针+缓存+查询分解+分页；SearXNG 腿自动发现本地实例（可自启）、查询语言自动检测（中/英/日/韩/西实测全通）；DDG、Startpage、Tavily、You、Exa 五腿零配置可用（见下） |
@@ -48,7 +48,7 @@ python3 scripts/xkit.py search-users "<关键词>" [--count 10]     # 搜账号
 | hot 热榜 | newsnow 公开接口（微博/知乎/B站热搜/抖音/头条/百度） |
 | user / followers / following | FxEmbed /2/profile/<h>（user 回退 v1 /<h>）；followers/following 分页取数，上游无数据时明确报错+回退提示，不假装能用 |
 | batch 批量读帖 | 复用 read 通道链逐条读，顺序+间隔限速（默认 0.5s，上限 100 条），单条失败隔离不中断，末尾汇总 ok/fail |
-| thread 整串 | FxEmbed /2/conversation 的 thread 数组；从串中段进入时沿 replying_to 同作者父链上溯到串头；单帖诚实标注无串 |
+| thread 整串 | FxEmbed /2/conversation 的 thread 数组；从串中段进入时沿 replying_to 同作者父链上溯到串头；conversation 失败/为空落 syndication 整串回退，再不行落 read 单帖链并标注 root only；单帖诚实标注无串 |
 | media 图视频 | 帖子模式列 photos/videos（含引用帖，去重，媒体域名白名单）；账号模式 scrape 过滤带媒体帖；`--download 目录` 真下载（文件名消毒、单文件 50MB 封顶、已存在跳过、失败隔离计数） |
 | search-users 搜账号 | 四腿并行早返回：Nitter f=users（最多 6 实例并行短探活）+ DDG/SearXNG site:x.com 索引档案页 + FxEmbed 精确 handle，25s 预算，handle/名字/简介去重封顶 |
 | watch 涨速跟踪 | 复用免费搜索链测每词帖子量+互动量，与状态文件里的滚动基线（历史中位数）算倍数，判 new/RISING/steady/falling；状态默认 `~/.xkit_state.json`（`--state` 或 `XKIT_STATE` 可改），挂定时任务即持续跟踪 |
