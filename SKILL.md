@@ -47,7 +47,7 @@ python3 scripts/xkit.py search-users "<query>" [--count 10]     # 搜账号
 | scrape 扒时间线 | FxEmbed statuses?with_replies=1（分页，默认过滤回他人的回复）+ profile media 合并补回模块排序漏掉的本人媒体帖、时间倒序、note 标注覆盖可能有洞 → 可选 RSSHub /twitter/user → 报错说清 |
 | search 搜索 | 七腿并行合并（v2.4 中文专项：SearXNG 中文变体查询+DDG kl=cn-zh 变体+FxEmbed v1 互动回填+中文热度排序）：Nitter 公开实例（真 X 搜索，池子自刷新+健康探针+查询分解+分页）∥ 本地 SearXNG site:x.com（语言自动检测）∥ DuckDuckGo html 直连 site:x.com（经 Tor，status+article 双收）∥ Startpage 直连 site:x.com（经 Tor，Anubis PoW 本地解，独有索引）∥ Tavily 免 Key 搜索 API（keyless 头，中文召回最强）∥ You.com 免 Key MCP 搜索（/mcp/free，新鲜度最好）∥ Keenable 搜索 API（本地补丁 2026-12-22，默认开：免 Key 公共端点 /v1/search/public 带 X-Keenable-Title 头，设 XKIT_KEENABLE_API_KEY 走带 Key 端点，XKIT_KEENABLE=0 关；自有索引、约 1 秒、中文召回好，2026-12-22 其余索引腿全挂时它是唯一活腿）∥ Exa 托管 MCP 语义索引腿（经 Nitter 镜像 status 页召回，匿名限流）；按优先级桶 [Nitter 全词] > [Keenable] > [SearXNG] > [DDG] > [Startpage] > [Tavily] > [You] > [Exa] > [Nitter 部分] 合并去重，上限 3*count+10 → FxEmbed /2/search → 可选 Grok x_search → 可选 Weir → 网页搜索 site:x.com 兜底 |
 | trends 趋势榜 | trends24.in 全球/地区页（带发帖量）→ tweets24.com 全球榜备腿（新鲜度门，约量）→ getdaytrends.com 备腿（失败/条数不足时落，量为 K 级约数）；每次运行快照入状态文件，输出 ▲/▼/NEW 与掉榜名单 |
-| hot 热榜 | newsnow 公开接口（微博/知乎/B站热搜/抖音/头条/百度） |
+| hot 热榜 | 多源顺序回退：60s 镜像→newsnow→60s 源站（微博/知乎/抖音/头条带热度值；B站热搜/百度走 newsnow；`XKIT_HOT_MULTISOURCE=0` 回单源） |
 | thread 整串 | FxEmbed conversation thread 数组，中段进入沿同作者父链上溯串头；conversation 失败/为空落 syndication 父链上溯+页面候选下行；再不行落 read 单帖链（vxTwitter/oEmbed 等），明确标注 root only、不是整串 |
 | media 图视频 | 帖子/账号媒体列表（白名单域名）；--download 真下载（50MB/文件封顶、跳过已存在、失败隔离） |
 | search-users 搜账号 | 四腿并行（Nitter 6 实例并行短探活/DDG/SearXNG 索引/FxEmbed），早返回 25s 预算 |
